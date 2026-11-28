@@ -1,5 +1,10 @@
 # Motion v1 and navigation
 
+## Site links and unfinished pages
+- [ ] Audit internal routes, anchors and outbound links; fix confirmed broken destinations.
+- [ ] Complete thin venture pages with approved facts only; await Andries's requested details where needed.
+- [ ] Verify routes, links and design checks; do not publish.
+
 ## Lab cleanup v9b
 - [x] Remove withdrawn and on-hold workshop entries and all non-show Lab data; retain four public README-backed rooms and regenerate the sitemap.
 - [x] Verify direct/legacy not-found routes, workshop navigation and protected-file hashes; do not publish or deploy.
