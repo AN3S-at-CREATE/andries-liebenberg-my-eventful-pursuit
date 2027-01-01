@@ -6,7 +6,7 @@ import { motionTokens } from "@/lib/motion";
 import { Button } from "@/components/ui/button";
 import { MessageCircle, Menu } from "lucide-react";
 // The wordmark comes from the AN3S design system (src/design-system/assets).
-import logo from "@/design-system/assets/an3s-wordmark.png";
+import logo from "@/design-system/assets/an3s-wordmark.svg";
 import {
   Sheet,
   SheetContent,
@@ -57,7 +57,7 @@ function SiteNavbar() {
             className="h-10 w-auto"
             fetchPriority="high"
             decoding="sync"
-            width="118"
+            width="122"
             height="40"
           />
           <span className="text-label text-muted-foreground">Est. {facts.established.value}</span>
@@ -103,7 +103,7 @@ function SiteNavbar() {
                     className="h-10 w-auto"
                     fetchPriority="high"
                     decoding="sync"
-                    width="118"
+                    width="122"
                     height="40"
                   />
                   <span className="text-label text-muted-foreground">Est. {facts.established.value}</span>
