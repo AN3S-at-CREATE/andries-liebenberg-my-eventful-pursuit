@@ -25,11 +25,15 @@ export function ServiceGrid() {
         <h3 className="text-lg font-semibold text-foreground line-clamp-2 min-h-14 mb-3">{service.title}</h3>
         <p className="text-sm text-muted-foreground min-h-10 mb-6">{service.description}</p>
         <p className="text-2xl font-semibold text-foreground leading-snug min-h-28 mb-2">{service.price}</p>
-        <p className="text-caption text-muted-foreground mb-6">{service.vat}</p>
+        {service.vat && <p className="text-caption text-muted-foreground mb-6">{service.vat}</p>}
         <Button asChild className="w-full mt-auto"><a href={whatsappLink(`Hi Andries, I'm interested in ${service.title}.`)} target="_blank" rel="noopener noreferrer" aria-label={`Discuss ${service.title} on WhatsApp`}>WhatsApp</a></Button>
       </Card></MotionItem>;
     })}</CardGrid>
-    {offers.length === 0 && <p className="text-body text-foreground py-8" role="status">{selected}</p>}
+    {offers.length === 0 && selected && <div className="py-8 text-center space-y-3" role="status">
+      <p className="text-lg font-semibold text-foreground">No listed offers in {selected}</p>
+      <p className="text-body text-muted-foreground max-w-xl mx-auto">Andries does not publish fixed prices in this discipline yet. Ask what is possible and he will suggest a starting point.</p>
+      <Button asChild><a href={whatsappLink(`Hi Andries, I'm interested in your ${selected} services.`)} target="_blank" rel="noopener noreferrer" aria-label={`Ask about ${selected} on WhatsApp`}>Ask on WhatsApp</a></Button>
+    </div>}
   </div>;
 }
 export function ServicesBlock() { return <Section eyebrow="SERVICES" className="border-y border-border bg-panel/70"><ServiceGrid /></Section>; }
