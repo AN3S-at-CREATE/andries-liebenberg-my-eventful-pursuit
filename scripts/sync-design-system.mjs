@@ -29,10 +29,6 @@ if (!existsSync(join(source, 'manifest.json'))) {
   process.exit(1);
 }
 
-rmSync(DEST, { recursive: true, force: true });
-mkdirSync(DEST, { recursive: true });
-cpSync(source, DEST, { recursive: true });
-
 // Brand files the site serves at fixed URLs (index.html's favicon and touch icon, the og:image, the
 // JSON-LD logo) are copies of design-system assets, refreshed on every sync so they can't drift.
 const PUBLIC_COPIES = {
@@ -41,11 +37,20 @@ const PUBLIC_COPIES = {
   'an3s-mark-512.png': 'assets/an3s-mark-512.png',
   'an3s-share.png': 'assets/an3s-share.png',
 };
+
+// Preflight every required source asset before mutating src/design-system/ or public/.
 for (const [file, asset] of Object.entries(PUBLIC_COPIES)) {
-  if (!existsSync(join(DEST, asset))) {
+  if (!existsSync(join(source, asset))) {
     console.error(`The design-system export has no ${asset}, which public/${file} is copied from.`);
     process.exit(1);
   }
+}
+
+rmSync(DEST, { recursive: true, force: true });
+mkdirSync(DEST, { recursive: true });
+cpSync(source, DEST, { recursive: true });
+
+for (const [file, asset] of Object.entries(PUBLIC_COPIES)) {
   cpSync(join(DEST, asset), join(ROOT, 'public', file));
 }
 

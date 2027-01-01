@@ -329,9 +329,17 @@ if (htmlRaw !== null) {
     } catch {
       // Keep the encoded path; served() then reports it as missing.
     }
-    const file = served(path);
-    if (!file) problems.push(`${where} isn't a file in public/: ${url}`);
-    else if (!fromDesignSystem(file)) problems.push(`${where} uses ${file}, ${OUTSIDE_DS_ASSET}`);
+    const clean = path.split(/[?#]/)[0].replace(/^\.?\//, '');
+    if (clean.split('/').includes('..')) {
+      return problems.push(`${where} points outside public/: ${url}`);
+    }
+    const file = `public/${clean}`;
+    const full = join(ROOT, file);
+    if (!statSync(full, { throwIfNoEntry: false })?.isFile() || isLink(full)) {
+      problems.push(`${where} isn't a file in public/: ${url}`);
+    } else if (!dsAssetHashes.has(hash(file, readFileSync(full)))) {
+      problems.push(`${where} uses ${file}, ${OUTSIDE_DS_ASSET}`);
+    }
   };
   const html = blankComments(htmlRaw, '.html');
   for (const tag of html.matchAll(/<meta\b(?:"[^"]*"|'[^']*'|[^>"'])*>/gi)) {
