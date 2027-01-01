@@ -1,3 +1,5 @@
+import { buildCorsHeaders, rejectDisallowedOrigin } from "../_shared/cors.ts";
+import { hashClientIP } from "../_shared/privacy.ts";
 import { demoSystemPrompt, registry, type DemoId } from "./registry.ts";
 import { needsLynkieSafetyResponse, LYNKIE_SAFETY_MESSAGE, scrubLabPii } from "./privacy.ts";
 import type { LabRequest } from "./types.ts";
@@ -5,10 +7,6 @@ import type { LabRequest } from "./types.ts";
 export const LAB_MODEL = "google/gemini-3.1-flash-lite";
 export const LAB_RATE_LIMIT = { maxRequests: 15, windowMs: 60 * 60 * 1000 };
 export const LAB_DAILY_CAP = 300;
-export const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
 
 interface LogEntry {
   demoId: DemoId | "invalid";
@@ -19,7 +17,9 @@ interface LogEntry {
 export interface LabDependencies {
   validate: (body: unknown) => LabRequest | null;
   getClientIP: (req: Request) => string;
-  checkRateLimit: (key: string, config: typeof LAB_RATE_LIMIT) => { allowed: boolean; resetAt: number };
+  checkRateLimit: (key: string, config: typeof LAB_RATE_LIMIT) =>
+    | { allowed: boolean; resetAt: number }
+    | Promise<{ allowed: boolean; resetAt: number }>;
   incrementUsage: () => Promise<number>;
   gateway: (body: Record<string, unknown>) => Promise<Response>;
   log: (entry: LogEntry) => void;
@@ -28,6 +28,9 @@ export interface LabDependencies {
 /** Injectable boundaries let tests prove safeguards without spending credits or storing text. */
 export function createLabHandler(dependencies: LabDependencies) {
   return async (req: Request): Promise<Response> => {
+    const denied = rejectDisallowedOrigin(req);
+    if (denied) return denied;
+    const corsHeaders = buildCorsHeaders(req);
     if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
     const startedAt = Date.now();
     let demoId: DemoId | "invalid" = "invalid";
@@ -47,9 +50,8 @@ export function createLabHandler(dependencies: LabDependencies) {
       const input = dependencies.validate(raw);
       if (!input) return respond({ error: "Invalid request" }, 400);
       demoId = input.demoId;
-      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(dependencies.getClientIP(req)));
-      const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
-      const limit = dependencies.checkRateLimit(`ai-lab:${hash}`, LAB_RATE_LIMIT);
+      const hash = await hashClientIP(dependencies.getClientIP(req));
+      const limit = await dependencies.checkRateLimit(`ai-lab:${hash}`, LAB_RATE_LIMIT);
       if (!limit.allowed) return respond({ replay: true }, 429, { "Retry-After": String(Math.max(1, Math.ceil((limit.resetAt - Date.now()) / 1000))) });
       const latestUser = [...input.messages].reverse().find(message => message.role === "user");
       if (demoId === "lynkie" && latestUser && needsLynkieSafetyResponse(latestUser.content)) {

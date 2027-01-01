@@ -8,3 +8,6 @@ verify_jwt = false
 
 [functions.an3s-concierge]
 verify_jwt = false
+
+[functions.ai-lab-demo]
+verify_jwt = false

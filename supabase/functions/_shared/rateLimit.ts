@@ -1,7 +1,7 @@
-// Simple in-memory rate limiter for edge functions
-// Note: In-memory storage resets on function cold starts, but provides
-// reasonable protection against rapid abuse within a single instance
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { buildCorsHeaders } from "./cors.ts";
 
+// In-memory fallback rate limiter (used only if durable RPC env/service is unavailable)
 interface RateLimitEntry {
   count: number;
   resetAt: number;
@@ -9,12 +9,12 @@ interface RateLimitEntry {
 
 const rateLimitStore = new Map<string, RateLimitEntry>();
 
-interface RateLimitConfig {
+export interface RateLimitConfig {
   maxRequests: number;
   windowMs: number;
 }
 
-interface RateLimitResult {
+export interface RateLimitResult {
   allowed: boolean;
   remaining: number;
   resetAt: number;
@@ -28,7 +28,6 @@ export function checkRateLimit(
   const key = identifier;
   const entry = rateLimitStore.get(key);
 
-  // Clean up expired entries periodically
   if (rateLimitStore.size > 1000) {
     for (const [k, v] of rateLimitStore.entries()) {
       if (v.resetAt < now) {
@@ -38,7 +37,6 @@ export function checkRateLimit(
   }
 
   if (!entry || entry.resetAt < now) {
-    // New window
     const resetAt = now + config.windowMs;
     rateLimitStore.set(key, { count: 1, resetAt });
     return { allowed: true, remaining: config.maxRequests - 1, resetAt };
@@ -52,30 +50,69 @@ export function checkRateLimit(
   return { allowed: true, remaining: config.maxRequests - entry.count, resetAt: entry.resetAt };
 }
 
+/**
+ * Durable PostgreSQL-backed rate limiter via public.check_edge_rate_limit RPC.
+ * Falls back to the in-memory store if database credentials or RPC are unavailable.
+ */
+export async function checkDurableRateLimit(
+  identifier: string,
+  config: RateLimitConfig
+): Promise<RateLimitResult> {
+  const url = Deno.env.get("SUPABASE_URL");
+  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !key) {
+    return checkRateLimit(identifier, config);
+  }
+
+  try {
+    const client = createClient(url, key, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const windowSeconds = Math.max(1, Math.ceil(config.windowMs / 1000));
+    const { data, error } = await client.rpc("check_edge_rate_limit", {
+      p_bucket_key: identifier,
+      p_max_requests: config.maxRequests,
+      p_window_seconds: windowSeconds,
+    });
+    if (error || !Array.isArray(data) || data.length === 0) {
+      return checkRateLimit(identifier, config);
+    }
+    const row = data[0] as { allowed?: boolean; remaining?: number; reset_at?: string };
+    return {
+      allowed: Boolean(row.allowed),
+      remaining: typeof row.remaining === "number" ? row.remaining : 0,
+      resetAt: row.reset_at ? new Date(row.reset_at).getTime() : Date.now() + config.windowMs,
+    };
+  } catch {
+    return checkRateLimit(identifier, config);
+  }
+}
+
 export function getClientIP(req: Request): string {
-  // Try various headers that might contain the real IP
-  // Prioritize non-spoofable headers
   const cfConnectingIP = req.headers.get("cf-connecting-ip");
   if (cfConnectingIP) {
     return cfConnectingIP;
   }
-  
+
   const realIP = req.headers.get("x-real-ip");
   if (realIP) {
     return realIP;
   }
-  
+
   const forwardedFor = req.headers.get("x-forwarded-for");
   if (forwardedFor) {
-    // Use the right-most IP to prevent client spoofing of the left-most IP
     return forwardedFor.split(",").pop()?.trim() || "unknown";
   }
-  
+
   return "unknown";
 }
 
-export function rateLimitResponse(resetAt: number): Response {
-  const retryAfter = Math.ceil((resetAt - Date.now()) / 1000);
+export function rateLimitResponse(resetAt: number, req?: Request): Response {
+  const retryAfter = Math.max(1, Math.ceil((resetAt - Date.now()) / 1000));
+  const corsHeaders = req
+    ? buildCorsHeaders(req)
+    : { "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
+
   return new Response(
     JSON.stringify({ error: "Too many requests. Please try again later." }),
     {
@@ -83,8 +120,7 @@ export function rateLimitResponse(resetAt: number): Response {
       headers: {
         "Content-Type": "application/json",
         "Retry-After": String(retryAfter),
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+        ...corsHeaders,
         "X-Content-Type-Options": "nosniff",
         "X-Frame-Options": "DENY",
         "X-XSS-Protection": "1; mode=block",

@@ -1,11 +1,8 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { checkRateLimit, getClientIP, rateLimitResponse } from "../_shared/rateLimit.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+import { buildCorsHeaders, rejectDisallowedOrigin } from "../_shared/cors.ts";
+import { hashClientIP } from "../_shared/privacy.ts";
+import { checkDurableRateLimit, getClientIP, rateLimitResponse } from "../_shared/rateLimit.ts";
 
 // Rate limit: 5 briefs per hour per IP
 const RATE_LIMIT_CONFIG = { maxRequests: 5, windowMs: 60 * 60 * 1000 };
@@ -13,19 +10,23 @@ const RATE_LIMIT_CONFIG = { maxRequests: 5, windowMs: 60 * 60 * 1000 };
 import { companies } from "../../../src/data/companies.ts";
 
 serve(async (req) => {
+  const denied = rejectDisallowedOrigin(req);
+  if (denied) return denied;
+  const corsHeaders = buildCorsHeaders(req);
+
   // Handle CORS preflight
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
-  // Rate limiting
-  const clientIP = getClientIP(req);
-  const rateLimitKey = `performance-brief:${clientIP}`;
-  const rateLimit = checkRateLimit(rateLimitKey, RATE_LIMIT_CONFIG);
+  // Rate limiting (hashed IP, durable PostgreSQL bucket)
+  const ipHash = await hashClientIP(getClientIP(req));
+  const rateLimitKey = `performance-brief:${ipHash}`;
+  const rateLimit = await checkDurableRateLimit(rateLimitKey, RATE_LIMIT_CONFIG);
 
   if (!rateLimit.allowed) {
-    console.log(`[performance-brief] Rate limit exceeded for IP: ${clientIP}`);
-    return rateLimitResponse(rateLimit.resetAt);
+    console.log(`[performance-brief] Rate limit exceeded, remaining: ${rateLimit.remaining}`);
+    return rateLimitResponse(rateLimit.resetAt, req);
   }
 
   try {
@@ -42,7 +43,6 @@ serve(async (req) => {
     console.log("[performance-brief] Generating brief:", { 
       companyId, 
       audience, 
-      ip: clientIP,
       remaining: rateLimit.remaining
     });
 

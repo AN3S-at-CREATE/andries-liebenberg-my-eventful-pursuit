@@ -30,5 +30,10 @@ yarn.lock
 *.sln
 *.sw?
 
+# Environment files — never commit real credentials
+.env
+.env.*
+!.env.example
+
 # Agent working state (REPO_ANALYSIS_MEMORY.md, per the global analysis protocol)
 .agents/

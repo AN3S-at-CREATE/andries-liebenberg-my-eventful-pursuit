@@ -1,13 +1,9 @@
 /// <reference types="https://esm.sh/@supabase/functions-js/src/edge-runtime.d.ts" />
 
-import { checkRateLimit, getClientIP, rateLimitResponse } from "../_shared/rateLimit.ts";
+import { buildCorsHeaders, rejectDisallowedOrigin } from "../_shared/cors.ts";
+import { hashClientIP } from "../_shared/privacy.ts";
+import { checkDurableRateLimit, getClientIP, rateLimitResponse } from "../_shared/rateLimit.ts";
 import { generateKnowledgePrompt } from "./data.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
 
 // Rate limit: 20 messages per hour per IP
 const RATE_LIMIT_CONFIG = { maxRequests: 20, windowMs: 60 * 60 * 1000 };
@@ -22,21 +18,23 @@ interface RequestBody {
 }
 
 Deno.serve(async (req) => {
+  const denied = rejectDisallowedOrigin(req);
+  if (denied) return denied;
+  const corsHeaders = buildCorsHeaders(req);
+
   // Handle CORS preflight
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
-  // Rate limiting
-  const clientIP = getClientIP(req);
-  const ipDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(clientIP));
-  const ipHash = Array.from(new Uint8Array(ipDigest), byte => byte.toString(16).padStart(2, "0")).join("");
+  // Rate limiting (hashed IP, durable PostgreSQL bucket)
+  const ipHash = await hashClientIP(getClientIP(req));
   const rateLimitKey = `an3s-concierge:${ipHash}`;
-  const rateLimit = checkRateLimit(rateLimitKey, RATE_LIMIT_CONFIG);
+  const rateLimit = await checkDurableRateLimit(rateLimitKey, RATE_LIMIT_CONFIG);
 
   if (!rateLimit.allowed) {
     console.log(`[AN3S Concierge] Rate limit exceeded, remaining: ${rateLimit.remaining}`);
-    return rateLimitResponse(rateLimit.resetAt);
+    return rateLimitResponse(rateLimit.resetAt, req);
   }
 
   try {

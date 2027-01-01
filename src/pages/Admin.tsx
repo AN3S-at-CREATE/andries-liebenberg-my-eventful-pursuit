@@ -1,5 +1,5 @@
 import { Section } from "@/components/shared/section";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -31,6 +31,16 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -46,7 +56,8 @@ import {
   RefreshCw,
   Eye,
   Trash2,
-  ShieldAlert
+  ShieldAlert,
+  Download
 } from "lucide-react";
 import { format } from "date-fns";
 
@@ -76,6 +87,7 @@ const Admin = () => {
   const [submissions, setSubmissions] = useState<ContactSubmission[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedSubmission, setSelectedSubmission] = useState<ContactSubmission | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -87,19 +99,12 @@ const Admin = () => {
     }
   }, [user, authLoading, navigate]);
 
-  // Fetch submissions
-  useEffect(() => {
-    if (user && isAdmin) {
-      fetchSubmissions();
-    }
-  }, [user, isAdmin]);
-
-  const fetchSubmissions = async () => {
+  const fetchSubmissions = useCallback(async () => {
     setIsLoading(true);
     try {
       const { data, error } = await supabase
         .from("contact_submissions")
-        .select("*")
+        .select("id, name, email, company, service, industry, goal, message, status, created_at, ip_address")
         .order("created_at", { ascending: false });
 
       if (error) throw error;
@@ -114,7 +119,14 @@ const Admin = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [toast]);
+
+  // Fetch submissions
+  useEffect(() => {
+    if (user && isAdmin) {
+      fetchSubmissions();
+    }
+  }, [user, isAdmin, fetchSubmissions]);
 
   const updateStatus = async (id: string, newStatus: string) => {
     try {
@@ -147,8 +159,10 @@ const Admin = () => {
     }
   };
 
-  const deleteSubmission = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this submission?")) return;
+  const confirmDeleteSubmission = async () => {
+    if (!pendingDeleteId) return;
+    const id = pendingDeleteId;
+    setPendingDeleteId(null);
 
     try {
       const { error } = await supabase
@@ -173,6 +187,18 @@ const Admin = () => {
         variant: "destructive",
       });
     }
+  };
+
+  const exportSubmissionsJson = () => {
+    const blob = new Blob([JSON.stringify(filteredSubmissions, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `an3s-enquiries-${new Date().toISOString().slice(0, 10)}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleSignOut = async () => {
@@ -248,6 +274,10 @@ const Admin = () => {
             <Button variant="outline" size="sm" onClick={fetchSubmissions}>
               <RefreshCw className="mr-2 h-4 w-4" />
               Refresh
+            </Button>
+            <Button variant="outline" size="sm" onClick={exportSubmissionsJson} disabled={filteredSubmissions.length === 0}>
+              <Download className="mr-2 h-4 w-4" />
+              Export JSON
             </Button>
             <Button variant="ghost" size="sm" onClick={handleSignOut}>
               <LogOut className="mr-2 h-4 w-4" />
@@ -379,7 +409,7 @@ const Admin = () => {
                                 <Button
                                   variant="ghost"
                                   size="icon"
-                                  onClick={() => deleteSubmission(submission.id)}
+                                  onClick={() => setPendingDeleteId(submission.id)}
                                   className="text-destructive hover:text-destructive"
                                   aria-label="Delete submission"
                                 >
@@ -493,6 +523,23 @@ const Admin = () => {
             )}
           </DialogContent>
         </Dialog>
+
+        <AlertDialog open={!!pendingDeleteId} onOpenChange={(open) => !open && setPendingDeleteId(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete submission?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This permanently removes the enquiry from the database (POPIA deletion). This action cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={confirmDeleteSubmission}>
+                Delete
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </Section></main>
       <Footer />
     </div>

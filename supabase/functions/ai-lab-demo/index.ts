@@ -1,12 +1,12 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { checkRateLimit, getClientIP } from "../_shared/rateLimit.ts";
+import { checkDurableRateLimit, getClientIP } from "../_shared/rateLimit.ts";
 import { createLabHandler } from "./handler.ts";
 import { validateLabRequest } from "./validation.ts";
 
 Deno.serve(createLabHandler({
   validate: validateLabRequest,
   getClientIP,
-  checkRateLimit,
+  checkRateLimit: checkDurableRateLimit,
   incrementUsage: async () => {
     const url = Deno.env.get("SUPABASE_URL");
     const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");

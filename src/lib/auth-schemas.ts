@@ -19,3 +19,4 @@ export const signInSchema = z.object({
 });
 
 export type AuthFormData = z.infer<typeof signUpSchema>;
+export type SignInFormData = z.infer<typeof signInSchema>;

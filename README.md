@@ -1,73 +1,39 @@
-# Welcome to your Lovable project
+# AN3S — Andries Liebenberg Portfolio & AI Lab
 
-## Project info
+Portfolio, services ledger, venture showcase, AI tools, and interactive AN3S Lab for Andries Liebenberg (`https://an3s.info/`).
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+## Tech Stack
 
-## How can I edit this code?
+- **Frontend:** Vite 5, React 18, TypeScript, Tailwind CSS (vendored AN3S Design System), shadcn-ui / Radix UI, Framer Motion, TanStack Query
+- **Backend:** Supabase Auth, PostgreSQL (RLS + `private.has_role`), Deno Edge Functions (`ai-lab-demo`, `an3s-concierge`, `performance-brief`, `send-contact-email`)
+- **Testing & Checks:** Vitest, ESLint, Deno tests, Design System guard (`npm run check:ds`)
 
-There are several ways of editing your application.
-
-**Use Lovable**
-
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
+## Local Development
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+# 1. Copy environment template and fill in public Supabase values
+cp .env.example .env
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+# 2. Install dependencies (this repo uses npm / package-lock.json)
+npm ci
 
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+# 3. Start the dev server (runs on http://localhost:8080)
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+## Verification Commands
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+```sh
+npm run check:ds     # AN3S design-system integrity guard
+npx tsc --noEmit     # TypeScript typecheck
+npm run lint         # ESLint
+npm test             # Vitest unit/component tests
+npm run build        # Production build
+```
 
-**Use GitHub Codespaces**
+## Key Notes
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
-
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+- Never edit generated files under `src/design-system/`; sync upstream changes with `npm run ds:sync`.
+- Respect `PROTECTED_CONTENT.md` and `AGENTS.md` before modifying existing routes, content, or media.
+- See `PROJECT_MEMORY.md` for current architecture, status matrix, and decisions.
+- Deployment is managed via Lovable / custom domain `https://an3s.info/`.

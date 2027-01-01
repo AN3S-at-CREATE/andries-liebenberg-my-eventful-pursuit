@@ -115,6 +115,7 @@ const App = () => {
           <PersistentNavContext.Provider value={true}>
           <PageTransition>{(location) => (
             <div className="relative z-10">
+            <ErrorBoundary>
             <Suspense fallback={<PageLoader />}>
               <Routes location={location}>
                 <Route path="/" element={<Index />} />
@@ -155,7 +156,9 @@ const App = () => {
                 <Route path="/auth" element={<Auth />} />
                 <Route path="/admin" element={<Admin />} />
 
-                <Route path="/__status" element={<Status />} />
+                {import.meta.env.DEV && (
+                  <Route path="/__status" element={<Status />} />
+                )}
                 <Route path="/lab" element={<LabGalaxy />} />
                 <Route path="/lab/workshop" element={<LabWorkshop />} />
                 <Route path="/lab/workshop/:slug" element={<LabStar isWorkshop />} />
@@ -164,6 +167,7 @@ const App = () => {
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>
+            </ErrorBoundary>
             </div>
           )}</PageTransition>
           </PersistentNavContext.Provider>
