@@ -214,6 +214,14 @@ const BRAND_NAME =
 // computes it) and tracked in .index/dead-code.md until the design system exports a replacement.
 // A changed or deleted file fails the check, so an entry can't cover a new mark or outlive its file.
 const LEGACY_BRAND_ASSETS = {
+  'public/email/an3s-signature-compact.png': {
+    sha256: '568962d30ea9693ba3a929bb6b633ff5f49890c3caf1afa3468aa1785c3d1386',
+    why: 'Andries-approved email signature banner, 19 October 2026; external Gmail use only, unchanged supplied artwork',
+  },
+  'public/email/an3s-signature-wide.png': {
+    sha256: '074d512861b5f8e4fe42037336d7980f1a780be0e70e2970538b29d7d7a440ae',
+    why: 'Andries-approved email signature banner, 19 October 2026; external Gmail use only, unchanged supplied artwork',
+  },
   'src/assets/logo.svg': {
     sha256: 'f31edb1c56b188e0fe1b474ea7f0c9a5a4fe173248f173cb916320d28096047c',
     why: 'legacy logo, imported nowhere (replaced by an3s-wordmark.svg); retained per PROTECTED_CONTENT.md until the owner confirms deletion',
@@ -225,7 +233,13 @@ const LEGACY_BRAND_ASSETS = {
 };
 // Images named like a logo or icon that aren't the brand's (a photo from an AN3S event, a client's
 // logo), each with the reason. An entry whose file is gone fails the check.
-const NOT_BRAND_ASSETS = {};
+const NOT_BRAND_ASSETS = {
+  // Andries's logo explorations shown as portfolio work on /work, not the official wordmark or site logo.
+  "public/media/brand/an3s-logo-01.webp": "logo exploration shown as work, not the official wordmark",
+  "public/media/brand/an3s-logo-02.webp": "logo exploration shown as work, not the official wordmark",
+  "public/media/brand/an3s-logo-03.webp": "logo exploration shown as work, not the official wordmark",
+  "public/media/brand/an3s-logo-04.webp": "logo exploration shown as work, not the official wordmark",
+};
 const REGISTER = 'in scripts/check-design-system.mjs';
 for (const [file, { sha256 }] of Object.entries(LEGACY_BRAND_ASSETS)) {
   const path = join(ROOT, file);

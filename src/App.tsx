@@ -7,6 +7,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import { PageTransition } from "./components/layout/PageTransition";
+import { NebulaFilm } from "./components/hero/nebula-film";
+import { Navbar, PersistentNavContext } from "./components/layout/Navbar";
+import { ParallaxStarfield } from "./components/effects/ParallaxStarfield";
+import { BackgroundFX } from "./components/background/BackgroundFX";
 import { ErrorBoundary } from "./components/layout/ErrorBoundary";
 
 // 🚀 Optimizer: Lazy load heavy concierge widget to reduce initial bundle size
@@ -59,6 +63,9 @@ const EventPulse = lazy(() => import("./pages/ai/EventPulse"));
 const LynkieSky = lazy(() => import("./pages/ai/LynkieSky"));
 const NeuroLogix = lazy(() => import("./pages/ai/NeuroLogix"));
 const CustomModels = lazy(() => import("./pages/ai/CustomModels"));
+const LabGalaxy = lazy(() => import("./pages/lab/LabGalaxy").then(module => ({ default: module.LabGalaxy })));
+const LabStar = lazy(() => import("./pages/lab/LabStar").then(module => ({ default: module.LabStar })));
+const LabWorkshop = lazy(() => import("./pages/lab/LabWorkshop").then(module => ({ default: module.LabWorkshop })));
 
 const queryClient = new QueryClient();
 
@@ -101,9 +108,15 @@ const App = () => {
         <Toaster />
         <Sonner />
         <BrowserRouter>
-          <PageTransition>
+          <NebulaFilm />
+          <BackgroundFX />
+          <ParallaxStarfield />
+          <Navbar />
+          <PersistentNavContext.Provider value={true}>
+          <PageTransition>{(location) => (
+            <div className="relative z-10">
             <Suspense fallback={<PageLoader />}>
-              <Routes>
+              <Routes location={location}>
                 <Route path="/" element={<Index />} />
                 <Route path="/services" element={<Services />} />
                 <Route path="/work" element={<Work />} />
@@ -143,11 +156,17 @@ const App = () => {
                 <Route path="/admin" element={<Admin />} />
 
                 <Route path="/__status" element={<Status />} />
+                <Route path="/lab" element={<LabGalaxy />} />
+                <Route path="/lab/workshop" element={<LabWorkshop />} />
+                <Route path="/lab/workshop/:slug" element={<LabStar isWorkshop />} />
+                <Route path="/lab/:slug" element={<LabStar />} />
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>
-          </PageTransition>
+            </div>
+          )}</PageTransition>
+          </PersistentNavContext.Provider>
           <ErrorBoundary>
             <Suspense fallback={<ConciergeSkeleton />}>
               <FloatingConciergeButton />

@@ -11,11 +11,13 @@ The only source for colours, fonts, radii, glows, gradients, logos and icons is 
 
 ## Development
 ## Approved visual motion exception
-- Only one-time scroll fade-and-rise (10px, approximately 500ms ease-out, no scale), slow drifting hero stars, a breathing halo behind the static wordmark, and interactive edge glow with at most 2px lift are permitted. No scroll-linked parallax, flicker, scroll hijacking or other motion. This is the complete approved exception, not permission for general animation.
-- Hero media may autoplay muted, loop and playsinline with its poster and a deep-space contrast overlay. Mobile and reduced-motion visitors see only the poster; reduced motion disables fades, drift, halo animation and lifts. Functional loading spinners remain enabled outside reduced motion.
-- Shared Section and CardGrid components own page rhythm and equal-height card layout; this prevents layout drift between routes. Work and proof views read roles/evidence from facts.ts and never infer missing proof.
+- Motion v1 uses shared CSS/lib timings, one-shot stagger reveals, page transitions and reversible ledger disclosures; only the persistent global starfield follows scroll on desktop fine pointers. Reduced motion is instant. This prevents content or hero media becoming scroll-linked.
+- Hero media may autoplay muted, loop and playsinline with its poster and a deep-space contrast overlay. Reduced-motion visitors see only the poster; reduced motion disables fades, drift, halo animation and lifts. Functional loading spinners remain enabled outside reduced motion.
+- Home media is owned by HomeHero and unmounts off home; HeroMedia accepts an explicit film source and never substitutes unrelated footage, preventing arrival and nebula films from being swapped. Non-home media must live outside route elements, initialise only on the first inner-page visit, and remain mounted thereafter; only non-home route-root fills are transparent so the persistent film is visible without changing cards or home.
+- Section/CardGrid share stagger reveals; Work/proof use facts.ts evidence. Services owns its ledger. App owns persistent navigation/backgrounds outside keyed route transitions, preventing navigation flicker.
 
-Single Vite + React + TypeScript SPA, hosted Supabase, no monorepo/local backend required. Commands are in `package.json`: dev on localhost:8080 (fixed by Vite config), lint, build, preview, test. Vitest covers company-card stretch; run relevant tests and preview checks for layout changes. Do not assume historical lint warnings describe current results.
+Single Vite/React/TypeScript SPA with hosted Cloud; commands in package.json. Run relevant tests and preview checks. Subdirectories have their own AGENTS.md; read them before changes.
+- Lab demos scrub inputs, count usage atomically with service-only access, and accept caller-owned replay scripts so existing pages stay unchanged.
 
 - Follow the current environment's package-manager instructions. Historically `.jules/*` and `plan.md` used `pnpm install --frozen-lockfile`; multiple lockfiles exist, so avoid desynchronising them. Ignored esbuild/SWC/core-js install scripts need no interactive `pnpm approve-builds`.
 - Dev esbuild may reject duplicate named imports that production SWC silently dedupes. For blank pages, check console duplicate-declaration errors before blaming the environment. For corrupt/stale optimized dependencies, clear `node_modules/.vite` and restart only when the environment allows it.
